@@ -16,8 +16,11 @@ import (
 
 	"go-skill-up/internal/config"
 	"go-skill-up/internal/database"
+	"go-skill-up/internal/handler"
 	"go-skill-up/internal/migration"
+	"go-skill-up/internal/repository"
 	"go-skill-up/internal/router"
+	"go-skill-up/internal/service"
 )
 
 func main() {
@@ -79,7 +82,10 @@ func run(ctx context.Context) error {
 		slog.Info("database migration finished")
 	}
 
-	engine, err := router.New()
+	users := repository.NewUserRepository(db)
+	authService := service.NewAuthService(users)
+	authHandler := handler.NewAuthHandler(authService)
+	engine, err := router.New(authHandler)
 	if err != nil {
 		return err
 	}

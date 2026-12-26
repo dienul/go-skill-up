@@ -7,10 +7,12 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+
+	"go-skill-up/internal/handler"
 )
 
 // New builds the HTTP routes and middleware for the application.
-func New() (*gin.Engine, error) {
+func New(authHandler ...*handler.AuthHandler) (*gin.Engine, error) {
 	engine := gin.New()
 	if err := engine.SetTrustedProxies(nil); err != nil {
 		return nil, err
@@ -49,6 +51,10 @@ func New() (*gin.Engine, error) {
 			"data":    gin.H{"status": "ok"},
 		})
 	})
+
+	if len(authHandler) > 0 && authHandler[0] != nil {
+		engine.POST("/api/v1/auth/register", authHandler[0].Register)
+	}
 
 	return engine, nil
 }
