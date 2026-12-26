@@ -13,6 +13,8 @@ func setValidEnvironment(t *testing.T) {
 	t.Helper()
 	t.Setenv("APP_PORT", "8080")
 	t.Setenv("DATABASE_URL", testDatabaseURL)
+	t.Setenv("JWT_SECRET", "test-secret-only")
+	t.Setenv("JWT_EXPIRATION", "1h")
 
 	// Make the tests independent of local environment settings.
 	for _, name := range []string{
@@ -43,6 +45,8 @@ func TestLoadValidConfiguration(t *testing.T) {
 		want := Config{
 			AppPort:               8080,
 			DatabaseURL:           testDatabaseURL,
+			JWTSecret:             "test-secret-only",
+			JWTExpiration:         time.Hour,
 			DBPingTimeout:         5 * time.Second,
 			HTTPReadHeaderTimeout: 5 * time.Second,
 			HTTPReadTimeout:       10 * time.Second,
@@ -74,6 +78,8 @@ func TestLoadValidConfiguration(t *testing.T) {
 		want := Config{
 			AppPort:               65535,
 			DatabaseURL:           "postgres://user:p%40ss@[::1]/skillup_test?sslmode=disable",
+			JWTSecret:             "test-secret-only",
+			JWTExpiration:         time.Hour,
 			DBPingTimeout:         750 * time.Millisecond,
 			HTTPReadHeaderTimeout: 2 * time.Second,
 			HTTPReadTimeout:       3 * time.Second,
@@ -198,4 +204,27 @@ func TestLoadAutoMigrate(t *testing.T) {
 			t.Fatal("expected a safe error for an invalid AutoMigrate setting")
 		}
 	})
+}
+
+func TestLoadJWTConfiguration(t *testing.T) {
+	for _, test := range []struct {
+		name, secret, expiration string
+		valid                    bool
+	}{
+		{"both absent", "", "", true},
+		{"valid", "test-secret", "1h", true},
+		{"missing secret", "", "1h", false},
+		{"missing expiration", "test-secret", "", false},
+		{"invalid expiration", "test-secret", "wrong", false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			setValidEnvironment(t)
+			t.Setenv("JWT_SECRET", test.secret)
+			t.Setenv("JWT_EXPIRATION", test.expiration)
+			_, err := Load()
+			if (err == nil) != test.valid {
+				t.Fatal("unexpected JWT configuration result")
+			}
+		})
+	}
 }

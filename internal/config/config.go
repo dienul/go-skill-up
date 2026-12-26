@@ -19,6 +19,8 @@ type Config struct {
 	AdminName             string
 	AdminEmail            string
 	AdminPassword         string
+	JWTSecret             string
+	JWTExpiration         time.Duration
 	DBPingTimeout         time.Duration
 	HTTPReadHeaderTimeout time.Duration
 	HTTPReadTimeout       time.Duration
@@ -71,6 +73,18 @@ func Load() (Config, error) {
 		if strings.TrimSpace(cfg.AdminName) == "" || strings.TrimSpace(cfg.AdminEmail) == "" || cfg.AdminPassword == "" {
 			return Config{}, errors.New("ADMIN_NAME, ADMIN_EMAIL, and ADMIN_PASSWORD are required when the Admin seeder is enabled")
 		}
+	}
+
+	cfg.JWTSecret = os.Getenv("JWT_SECRET")
+	if cfg.JWTSecret != "" || os.Getenv("JWT_EXPIRATION") != "" {
+		if strings.TrimSpace(cfg.JWTSecret) == "" {
+			return Config{}, errors.New("JWT_SECRET is required")
+		}
+		expiration, err := time.ParseDuration(strings.TrimSpace(os.Getenv("JWT_EXPIRATION")))
+		if err != nil || expiration < time.Second {
+			return Config{}, errors.New("JWT_EXPIRATION must be a duration of at least 1s")
+		}
+		cfg.JWTExpiration = expiration
 	}
 
 	timeouts := []struct {

@@ -108,3 +108,7 @@ ADMIN_PASSWORD=replace_with_a_private_password
 Replace the example values before use. The app validates these settings, normalizes the email, hashes the password, and creates the Admin after migration and before HTTP starts. Later starts leave an existing Admin and its password unchanged. An email already used by a Student stops startup with a safe error. Disable the flag after initial creation. Process environment values take precedence over `.env`. Never commit real seeder credentials.
 
 For manual verification after approval, start the app and check the Admin row using a read-only database query. Confirm `role = 'admin'` and that `password_hash` begins with a bcrypt prefix without printing its value. Restart the app with the same settings and confirm the row count and password hash remain unchanged.
+
+## JWT configuration
+
+Set `JWT_SECRET` to a private, unpredictable value and `JWT_EXPIRATION` to a positive Go duration such as `1h` in the ignored local `.env` file. The example file contains a placeholder, so replace it before using tokens. Existing process environment values take precedence. When either setting is present, configuration requires both and validates the duration. The utility signs HS256 tokens with a user ID, role, issue time, and expiration. Login and authentication middleware will use it in later substages.
