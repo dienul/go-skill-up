@@ -35,3 +35,27 @@ go fmt ./...
 go vet ./...
 go test ./...
 ```
+
+## PostgreSQL connectivity testing
+
+The database initializer takes `DatabaseURL` and `DBPingTimeout` from the configuration returned by `config.Load()`. Pass them to `database.OpenPostgres(ctx, cfg.DatabaseURL, cfg.DBPingTimeout)`. On success, the caller closes the returned pool when finished.
+
+The pool starts with 5 open connections at most, 2 idle connections at most, a 30-minute connection lifetime, and a 5-minute idle lifetime.
+
+The integration test requires a dedicated local PostgreSQL database. If a test database is already available, use its dedicated role. Otherwise, after separate approval for database setup, connect as a local PostgreSQL administrator and run the following in `psql`:
+
+```sql
+CREATE ROLE skillup_test_runner LOGIN;
+\password skillup_test_runner
+CREATE DATABASE skillup_test OWNER skillup_test_runner;
+```
+
+From PowerShell, replace the placeholder with the URL-encoded test password and use the local server port:
+
+```powershell
+$env:TEST_DATABASE_URL = 'postgresql://skillup_test_runner:replace_me@127.0.0.1:5432/skillup_test?sslmode=disable'
+go test -count=1 -v ./internal/database -run '^TestOpenPostgresIntegration$'
+Remove-Item Env:TEST_DATABASE_URL
+```
+
+Use an explicit loopback IP and port with a database name ending in `_test`. The integration test uses the dedicated test URL, verifies the database name, and runs only read-only checks. Without `TEST_DATABASE_URL`, the integration test is skipped.
