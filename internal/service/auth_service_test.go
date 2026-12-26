@@ -121,12 +121,12 @@ func TestLoginErrors(t *testing.T) {
 		request dto.LoginRequest
 		want    error
 	}{
-		{"unknown email", &fakeUsers{}, dto.LoginRequest{"user@example.com", "secret"}, ErrInvalidCredentials},
-		{"wrong password", &fakeUsers{loginUser: &models.User{ID: 5, Role: "student", PasswordHash: hash}}, dto.LoginRequest{"user@example.com", "wrong"}, ErrInvalidCredentials},
-		{"bad email", &fakeUsers{}, dto.LoginRequest{"bad", "secret"}, ErrInvalidLogin},
-		{"empty password", &fakeUsers{}, dto.LoginRequest{"user@example.com", ""}, ErrInvalidLogin},
-		{"repository failure", &fakeUsers{loginErr: errors.New("database secret")}, dto.LoginRequest{"user@example.com", "secret"}, nil},
-		{"token failure", &fakeUsers{loginUser: &models.User{ID: 0, Role: "student", PasswordHash: hash}}, dto.LoginRequest{"user@example.com", "secret"}, nil},
+		{"unknown email", &fakeUsers{}, dto.LoginRequest{Email: "user@example.com", Password: "secret"}, ErrInvalidCredentials},
+		{"wrong password", &fakeUsers{loginUser: &models.User{ID: 5, Role: "student", PasswordHash: hash}}, dto.LoginRequest{Email: "user@example.com", Password: "wrong"}, ErrInvalidCredentials},
+		{"bad email", &fakeUsers{}, dto.LoginRequest{Email: "bad", Password: "secret"}, ErrInvalidLogin},
+		{"empty password", &fakeUsers{}, dto.LoginRequest{Email: "user@example.com", Password: ""}, ErrInvalidLogin},
+		{"repository failure", &fakeUsers{loginErr: errors.New("database secret")}, dto.LoginRequest{Email: "user@example.com", Password: "secret"}, nil},
+		{"token failure", &fakeUsers{loginUser: &models.User{ID: 0, Role: "student", PasswordHash: hash}}, dto.LoginRequest{Email: "user@example.com", Password: "secret"}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := NewAuthService(tc.users, "test-secret", time.Hour).Login(context.Background(), tc.request)
