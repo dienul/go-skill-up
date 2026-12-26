@@ -68,6 +68,8 @@ func TestRunReportsDatabaseConnectionFailure(t *testing.T) {
 	t.Setenv("APP_PORT", "8080")
 	t.Setenv("DATABASE_URL", "postgresql://test_user@"+listener.Addr().String()+"/skillup_test?sslmode=disable")
 	t.Setenv("DB_PING_TIMEOUT", "200ms")
+	t.Setenv("JWT_SECRET", "test-secret")
+	t.Setenv("JWT_EXPIRATION", "1h")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()

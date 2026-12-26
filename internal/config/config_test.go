@@ -211,7 +211,7 @@ func TestLoadJWTConfiguration(t *testing.T) {
 		name, secret, expiration string
 		valid                    bool
 	}{
-		{"both absent", "", "", true},
+		{"both absent", "", "", false},
 		{"valid", "test-secret", "1h", true},
 		{"missing secret", "", "1h", false},
 		{"missing expiration", "test-secret", "", false},

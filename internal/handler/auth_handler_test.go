@@ -9,15 +9,22 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"go-skill-up/internal/models"
 	"go-skill-up/internal/repository"
 	"go-skill-up/internal/service"
+	"go-skill-up/internal/utils"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
-type fakeUsers struct{ failure error }
+type fakeUsers struct {
+	failure    error
+	loginUser  *models.User
+	loginError error
+}
 
 func (fake fakeUsers) Create(_ context.Context, user *models.User) error {
 	if fake.failure != nil {
@@ -44,7 +51,7 @@ func TestRegisterHandler(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			engine := gin.New()
-			engine.POST("/api/v1/auth/register", NewAuthHandler(service.NewAuthService(fakeUsers{test.failure})).Register)
+			engine.POST("/api/v1/auth/register", NewAuthHandler(service.NewAuthService(fakeUsers{failure: test.failure}, "test-secret", time.Hour)).Register)
 			request := httptest.NewRequest(http.MethodPost, "/api/v1/auth/register", strings.NewReader(test.body))
 			request.Header.Set("Content-Type", "application/json")
 			recorder := httptest.NewRecorder()
@@ -67,6 +74,66 @@ func TestRegisterHandler(t *testing.T) {
 				}
 				if err := json.Unmarshal(body, &data); err != nil || data.ID != 9 || data.Email != "student@example.com" || data.Role != "student" {
 					t.Fatal("wrong response")
+				}
+			}
+		})
+	}
+}
+
+func (fake fakeUsers) FindByEmail(_ context.Context, _ string) (*models.User, error) {
+	if fake.loginError != nil {
+		return nil, fake.loginError
+	}
+	if fake.loginUser != nil {
+		return fake.loginUser, nil
+	}
+	return nil, gorm.ErrRecordNotFound
+}
+
+func TestLoginHandler(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	hash, err := utils.HashPassword("secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name   string
+		body   string
+		users  fakeUsers
+		status int
+		code   string
+	}{
+		{"student", `{"email":"student@example.com","password":"secret"}`, fakeUsers{loginUser: &models.User{ID: 4, Role: "student", PasswordHash: hash}}, 200, ""},
+		{"admin", `{"email":"admin@example.com","password":"secret"}`, fakeUsers{loginUser: &models.User{ID: 5, Role: "admin", PasswordHash: hash}}, 200, ""},
+		{"unknown", `{"email":"unknown@example.com","password":"secret"}`, fakeUsers{}, 401, "INVALID_CREDENTIALS"},
+		{"wrong password", `{"email":"student@example.com","password":"wrong"}`, fakeUsers{loginUser: &models.User{ID: 4, Role: "student", PasswordHash: hash}}, 401, "INVALID_CREDENTIALS"},
+		{"invalid", `{"email":"bad","password":"secret"}`, fakeUsers{}, 422, "VALIDATION_ERROR"},
+		{"repository", `{"email":"student@example.com","password":"secret"}`, fakeUsers{loginError: errors.New("database secret")}, 500, "INTERNAL_ERROR"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			engine := gin.New()
+			engine.POST("/api/v1/auth/login", NewAuthHandler(service.NewAuthService(tc.users, "test-secret", time.Hour)).Login)
+			request := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(tc.body))
+			request.Header.Set("Content-Type", "application/json")
+			recorder := httptest.NewRecorder()
+			engine.ServeHTTP(recorder, request)
+			if recorder.Code != tc.status {
+				t.Fatalf("status %d", recorder.Code)
+			}
+			if bytes.Contains(recorder.Body.Bytes(), []byte("database secret")) || bytes.Contains(recorder.Body.Bytes(), []byte(hash)) {
+				t.Fatal("sensitive response")
+			}
+			if tc.code != "" && !bytes.Contains(recorder.Body.Bytes(), []byte(tc.code)) {
+				t.Fatal("wrong error code")
+			}
+			if tc.status == 200 {
+				var result struct {
+					AccessToken string `json:"access_token"`
+					TokenType   string `json:"token_type"`
+					Role        string `json:"role"`
+				}
+				if err := json.Unmarshal(recorder.Body.Bytes(), &result); err != nil || result.AccessToken == "" || result.TokenType != "Bearer" || result.Role != tc.users.loginUser.Role {
+					t.Fatal("invalid login response")
 				}
 			}
 		})

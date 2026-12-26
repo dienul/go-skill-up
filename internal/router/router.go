@@ -54,6 +54,7 @@ func New(authHandler ...*handler.AuthHandler) (*gin.Engine, error) {
 
 	if len(authHandler) > 0 && authHandler[0] != nil {
 		engine.POST("/api/v1/auth/register", authHandler[0].Register)
+		engine.POST("/api/v1/auth/login", authHandler[0].Login)
 	}
 
 	return engine, nil

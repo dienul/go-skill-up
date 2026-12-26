@@ -76,7 +76,7 @@ func Load() (Config, error) {
 	}
 
 	cfg.JWTSecret = os.Getenv("JWT_SECRET")
-	if cfg.JWTSecret != "" || os.Getenv("JWT_EXPIRATION") != "" {
+	{
 		if strings.TrimSpace(cfg.JWTSecret) == "" {
 			return Config{}, errors.New("JWT_SECRET is required")
 		}

@@ -89,7 +89,7 @@ func run(ctx context.Context) error {
 			return fmt.Errorf("Admin seeder failed: %w", err)
 		}
 	}
-	authService := service.NewAuthService(users)
+	authService := service.NewAuthService(users, cfg.JWTSecret, cfg.JWTExpiration)
 	authHandler := handler.NewAuthHandler(authService)
 	engine, err := router.New(authHandler)
 	if err != nil {
