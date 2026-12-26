@@ -1,10 +1,24 @@
 # go-skill-up
 
-SkillUp v3.0 is a Go backend for a class and quiz platform. Stage 1.1 establishes the Go module and validates application configuration.
+SkillUp v3.0 is a Go backend for a class and quiz platform. The API starts after PostgreSQL connectivity is verified and exposes a small HTTP liveness check.
+
+## Run locally in GoLand
+
+Use Go 1.26 or newer and open the project root in GoLand.
+
+1. Copy `.env.example` to `.env` if you do not already have one. Set `APP_PORT` and the local development `DATABASE_URL` for `skillup_dev`. Keep real credentials only in the ignored `.env` or in the process environment.
+2. In **Run > Edit Configurations**, add a **Go Build** configuration. Set **Run kind** to **Package**, **Package path** to `go-skill-up/cmd/api`, and **Working directory** to the project root, where `go.mod` and `.env` live. Enable **Run after build**.
+3. Select that configuration and click **Run**. The working directory also applies if you create a configuration from the gutter beside `main`.
+
+The application loads optional `.env` values before validating configuration. Existing process environment values take precedence. Normal local development needs no manual PowerShell setup. If all required values are supplied by the process, the application also runs without an `.env` file.
+
+You can also run the application from the project root with `go run ./cmd/api`. Visit `http://localhost:8080/health` if you use the example port. The expected HTTP 200 response is `{"success":true,"data":{"status":"ok"}}`. This endpoint reports HTTP liveness. PostgreSQL is checked at startup. In a terminal, press Ctrl+C to let HTTP requests drain before the pool closes.
+
+[GoLand Go Build configuration](https://www.jetbrains.com/help/go/go-build.html)
 
 ## Local configuration
 
-Use Go 1.26 or newer. Set process environment variables in PowerShell from the repository root. If Go is configured only in GoLand, add the selected SDK's `bin` directory to your PowerShell `PATH` before running these commands.
+You can override local settings with process environment variables. Here are optional PowerShell overrides from the repository root. If Go is configured only in GoLand, add the selected SDK's `bin` directory to your PowerShell `PATH` before running these commands.
 
 ```powershell
 go version
@@ -13,7 +27,7 @@ $env:DATABASE_URL = 'postgresql://skillup_local:replace_me@localhost:5432/skillu
 $env:DB_PING_TIMEOUT = '5s'
 ```
 
-The credentials above are placeholders. `.env.example` lists all settings for reference. Configuration reads the process environment, so copying the file alone does not set any variables. Use `sslmode=disable` only for a disposable database on your machine. URL-encode special characters in real credentials before placing them in the URL.
+The credentials above are placeholders. `.env.example` lists all settings for reference. Configuration reads the process environment after the application loads its optional local file. Use `sslmode=disable` only for a disposable database on your machine. URL-encode special characters in real credentials before placing them in the URL.
 
 | Variable | Required or default | Purpose |
 | --- | --- | --- |
@@ -28,7 +42,7 @@ The credentials above are placeholders. `.env.example` lists all settings for re
 
 Timeout overrides must be positive Go durations such as `500ms`, `5s`, or `1m`. Unset timeout variables use the defaults. To remove an override from the current PowerShell session, run `Remove-Item Env:DB_PING_TIMEOUT`.
 
-Stage 1.1 checks the format of `DATABASE_URL`. The tests do not need a running database.
+Unit tests do not need a running database. The PostgreSQL integration test requires a separate test URL.
 
 ```powershell
 go fmt ./...
@@ -42,7 +56,7 @@ The database initializer takes `DatabaseURL` and `DBPingTimeout` from the config
 
 The pool starts with 5 open connections at most, 2 idle connections at most, a 30-minute connection lifetime, and a 5-minute idle lifetime.
 
-The integration test requires a dedicated local PostgreSQL database. If a test database is already available, use its dedicated role. Otherwise, after separate approval for database setup, connect as a local PostgreSQL administrator and run the following in `psql`:
+The integration test reads `TEST_DATABASE_URL` from the test process environment. It never falls back to the development `DATABASE_URL`. Keep this variable in a separate Go Test configuration or set it only in the terminal running the integration test. If a test database is already available, use its dedicated role. Otherwise, after separate approval for database setup, connect as a local PostgreSQL administrator and run the following in `psql`:
 
 ```sql
 CREATE ROLE skillup_test_runner LOGIN;
