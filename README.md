@@ -93,3 +93,18 @@ For unit tests, leave `TEST_DATABASE_URL` unset. Database integration tests are 
 Remove-Item Env:TEST_DATABASE_URL -ErrorAction SilentlyContinue
 go test -count=1 -v ./...
 ```
+
+## Admin seeder
+
+The seeder is disabled by default. To create the first Admin during a separately approved local run, set these values in the ignored local `.env` file or the GoLand Run configuration, then start the API from the project root:
+
+```dotenv
+ADMIN_SEEDER_ENABLED=true
+ADMIN_NAME=Local Admin
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=replace_with_a_private_password
+```
+
+Replace the example values before use. The app validates these settings, normalizes the email, hashes the password, and creates the Admin after migration and before HTTP starts. Later starts leave an existing Admin and its password unchanged. An email already used by a Student stops startup with a safe error. Disable the flag after initial creation. Process environment values take precedence over `.env`. Never commit real seeder credentials.
+
+For manual verification after approval, start the app and check the Admin row using a read-only database query. Confirm `role = 'admin'` and that `password_hash` begins with a bcrypt prefix without printing its value. Restart the app with the same settings and confirm the row count and password hash remain unchanged.

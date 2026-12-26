@@ -15,6 +15,10 @@ type Config struct {
 	AppPort               int
 	DatabaseURL           string
 	DBAutoMigrate         bool
+	AdminSeederEnabled    bool
+	AdminName             string
+	AdminEmail            string
+	AdminPassword         string
 	DBPingTimeout         time.Duration
 	HTTPReadHeaderTimeout time.Duration
 	HTTPReadTimeout       time.Duration
@@ -51,6 +55,22 @@ func Load() (Config, error) {
 			return Config{}, errors.New("DB_AUTO_MIGRATE must be true or false")
 		}
 		cfg.DBAutoMigrate = enabled
+	}
+
+	if value, present := os.LookupEnv("ADMIN_SEEDER_ENABLED"); present {
+		enabled, err := strconv.ParseBool(strings.TrimSpace(value))
+		if err != nil {
+			return Config{}, errors.New("ADMIN_SEEDER_ENABLED must be true or false")
+		}
+		cfg.AdminSeederEnabled = enabled
+	}
+	if cfg.AdminSeederEnabled {
+		cfg.AdminName = os.Getenv("ADMIN_NAME")
+		cfg.AdminEmail = os.Getenv("ADMIN_EMAIL")
+		cfg.AdminPassword = os.Getenv("ADMIN_PASSWORD")
+		if strings.TrimSpace(cfg.AdminName) == "" || strings.TrimSpace(cfg.AdminEmail) == "" || cfg.AdminPassword == "" {
+			return Config{}, errors.New("ADMIN_NAME, ADMIN_EMAIL, and ADMIN_PASSWORD are required when the Admin seeder is enabled")
+		}
 	}
 
 	timeouts := []struct {

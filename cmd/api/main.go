@@ -20,6 +20,7 @@ import (
 	"go-skill-up/internal/migration"
 	"go-skill-up/internal/repository"
 	"go-skill-up/internal/router"
+	"go-skill-up/internal/seeder"
 	"go-skill-up/internal/service"
 )
 
@@ -83,6 +84,11 @@ func run(ctx context.Context) error {
 	}
 
 	users := repository.NewUserRepository(db)
+	if cfg.AdminSeederEnabled {
+		if err := seeder.NewAdminSeeder(users).Seed(ctx, cfg.AdminName, cfg.AdminEmail, cfg.AdminPassword); err != nil {
+			return fmt.Errorf("Admin seeder failed: %w", err)
+		}
+	}
 	authService := service.NewAuthService(users)
 	authHandler := handler.NewAuthHandler(authService)
 	engine, err := router.New(authHandler)
