@@ -14,6 +14,7 @@ import (
 type Config struct {
 	AppPort               int
 	DatabaseURL           string
+	DBAutoMigrate         bool
 	DBPingTimeout         time.Duration
 	HTTPReadHeaderTimeout time.Duration
 	HTTPReadTimeout       time.Duration
@@ -44,6 +45,14 @@ func Load() (Config, error) {
 	}
 
 	cfg := Config{AppPort: int(portNumber), DatabaseURL: databaseURL}
+	if value, present := os.LookupEnv("DB_AUTO_MIGRATE"); present {
+		enabled, err := strconv.ParseBool(strings.TrimSpace(value))
+		if err != nil {
+			return Config{}, errors.New("DB_AUTO_MIGRATE must be true or false")
+		}
+		cfg.DBAutoMigrate = enabled
+	}
+
 	timeouts := []struct {
 		name         string
 		defaultValue time.Duration

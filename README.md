@@ -34,6 +34,7 @@ The credentials above are placeholders. `.env.example` lists all settings for re
 | `APP_PORT` | Required | HTTP listener port from 1 to 65535. |
 | `DATABASE_URL` | Required | `postgres://` or `postgresql://` URL with one host and a database name. An optional port must be from 1 to 65535. |
 | `DB_PING_TIMEOUT` | `5s` | Maximum time for the startup database ping. |
+| `DB_AUTO_MIGRATE` | `false` | Run GORM AutoMigrate on the `DATABASE_URL` database after the PostgreSQL ping and before HTTP startup. It creates missing tables. |
 | `HTTP_READ_HEADER_TIMEOUT` | `5s` | Maximum time to read request headers. |
 | `HTTP_READ_TIMEOUT` | `10s` | Maximum time to read a request, including its body. |
 | `HTTP_WRITE_TIMEOUT` | `15s` | Maximum time to write an HTTP response. |
@@ -50,7 +51,7 @@ go vet ./...
 go test ./...
 ```
 
-## PostgreSQL connectivity testing
+## PostgreSQL connectivity testing (optional, deferred)
 
 The database initializer takes `DatabaseURL` and `DBPingTimeout` from the configuration returned by `config.Load()`. Pass them to `database.OpenPostgres(ctx, cfg.DatabaseURL, cfg.DBPingTimeout)`. On success, the caller closes the returned pool when finished.
 
@@ -72,4 +73,23 @@ go test -count=1 -v ./internal/database -run '^TestOpenPostgresIntegration$'
 Remove-Item Env:TEST_DATABASE_URL
 ```
 
-Use an explicit loopback IP and port with a database name ending in `_test`. The integration test uses the dedicated test URL, verifies the database name, and runs only read-only checks. Without `TEST_DATABASE_URL`, the integration test is skipped.
+Use an explicit loopback IP and port with a database name ending in `_test`. The connectivity test verifies the dedicated test database with read-only checks. User integration tests roll back their fixtures. Without `TEST_DATABASE_URL`, the integration test is skipped.
+
+## GORM AutoMigrate
+
+The eight tables come from the GORM models in `internal/models`. No SQL files or migration CLI are needed.
+
+1. Create an empty local `skillup_dev` database if you do not have one.
+2. Set `DATABASE_URL` and `DB_AUTO_MIGRATE=true` in `.env`.
+3. Run `main.go`. GORM creates the missing tables before the HTTP server starts.
+
+`DB_AUTO_MIGRATE` is off when omitted. When it is on, GORM migrates whichever database `DATABASE_URL` points to, so check the URL first and keep the setting off outside local development.
+
+If a step fails, the application stops before HTTP starts. Tables created before the error stay in place. Fix the error and run the application again.
+
+For unit tests, leave `TEST_DATABASE_URL` unset. Database integration tests are deferred and require a dedicated test database.
+
+```powershell
+Remove-Item Env:TEST_DATABASE_URL -ErrorAction SilentlyContinue
+go test -count=1 -v ./...
+```

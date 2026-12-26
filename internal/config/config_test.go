@@ -14,8 +14,9 @@ func setValidEnvironment(t *testing.T) {
 	t.Setenv("APP_PORT", "8080")
 	t.Setenv("DATABASE_URL", testDatabaseURL)
 
-	// Make the tests independent of timeout settings on the developer's machine.
+	// Make the tests independent of local environment settings.
 	for _, name := range []string{
+		"DB_AUTO_MIGRATE",
 		"DB_PING_TIMEOUT",
 		"HTTP_READ_HEADER_TIMEOUT",
 		"HTTP_READ_TIMEOUT",
@@ -172,4 +173,29 @@ func TestLoadDatabaseErrorsDoNotExposeCredentials(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestLoadAutoMigrate(t *testing.T) {
+	t.Run("enabled", func(t *testing.T) {
+		setValidEnvironment(t)
+		t.Setenv("DB_AUTO_MIGRATE", "true")
+
+		cfg, err := Load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !cfg.DBAutoMigrate {
+			t.Error("expected AutoMigrate to be enabled")
+		}
+	})
+
+	t.Run("invalid", func(t *testing.T) {
+		setValidEnvironment(t)
+		t.Setenv("DB_AUTO_MIGRATE", "unexpected-value")
+
+		_, err := Load()
+		if err == nil || err.Error() != "DB_AUTO_MIGRATE must be true or false" {
+			t.Fatal("expected a safe error for an invalid AutoMigrate setting")
+		}
+	})
 }

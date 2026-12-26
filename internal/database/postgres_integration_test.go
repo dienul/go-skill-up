@@ -2,16 +2,20 @@ package database
 
 import (
 	"context"
+	"database/sql"
 	"net/url"
 	"os"
 	"strings"
 	"testing"
 	"time"
 
+	"gorm.io/gorm"
+
 	"go-skill-up/internal/config"
 )
 
-func TestOpenPostgresIntegration(t *testing.T) {
+func openTestPostgres(t *testing.T) (*gorm.DB, *sql.DB, string) {
+	t.Helper()
 	testDatabaseURL := strings.TrimSpace(os.Getenv("TEST_DATABASE_URL"))
 	if testDatabaseURL == "" {
 		t.Skip("TEST_DATABASE_URL is unset; provide a dedicated local PostgreSQL test database")
@@ -63,6 +67,14 @@ func TestOpenPostgresIntegration(t *testing.T) {
 	if err != nil || connectedDatabase != databaseName {
 		t.Fatal("could not confirm the connection uses the dedicated test database")
 	}
+
+	return db, pool, connectedDatabase
+}
+
+func TestOpenPostgresIntegration(t *testing.T) {
+	db, pool, _ := openTestPostgres(t)
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
 
 	gormPool, err := db.DB()
 	if err != nil || gormPool != pool {

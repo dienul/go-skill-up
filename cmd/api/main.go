@@ -16,6 +16,7 @@ import (
 
 	"go-skill-up/internal/config"
 	"go-skill-up/internal/database"
+	"go-skill-up/internal/migration"
 	"go-skill-up/internal/router"
 )
 
@@ -61,7 +62,7 @@ func run(ctx context.Context) error {
 		return err
 	}
 
-	_, pool, err := database.OpenPostgres(ctx, cfg.DatabaseURL, cfg.DBPingTimeout)
+	db, pool, err := database.OpenPostgres(ctx, cfg.DatabaseURL, cfg.DBPingTimeout)
 	if err != nil {
 		return err
 	}
@@ -70,6 +71,13 @@ func run(ctx context.Context) error {
 			slog.Error("could not close the PostgreSQL connection pool")
 		}
 	}()
+
+	if cfg.DBAutoMigrate {
+		if err := migration.Migrate(db.WithContext(ctx)); err != nil {
+			return fmt.Errorf("database migration failed: %w", err)
+		}
+		slog.Info("database migration finished")
+	}
 
 	engine, err := router.New()
 	if err != nil {
