@@ -12,14 +12,26 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
 
 	"go-skill-up/internal/config"
 	"go-skill-up/internal/database"
+	"go-skill-up/internal/handler"
 	"go-skill-up/internal/migration"
+	"go-skill-up/internal/repository"
 	"go-skill-up/internal/router"
+	"go-skill-up/internal/service"
 )
 
+// @title                       SkillUp API
+// @version                     1.0
+// @description                 REST API untuk platform kelas berbayar dan quiz SkillUp (Core MVP v3.0).
+// @BasePath                    /api/v1
+// @securityDefinitions.apikey  BearerAuth
+// @in                          header
+// @name                        Authorization
+// @description                 Masukkan token dengan format: Bearer <jwt>
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -82,6 +94,41 @@ func run(ctx context.Context) error {
 	engine, err := router.New()
 	if err != nil {
 		return err
+	}
+
+	classRepo := repository.NewClassRepository(db)
+	classService := service.NewClassService(classRepo)
+	classHandler := handler.NewClassHandler(classService)
+
+	// Sementara sebelum branch FR-01 (Authentication & Authorization) di-merge:
+	// endpoint /api/v1/admin/* ditolak secara fail-closed.
+	authMiddleware := func(ctx *gin.Context) {
+		ctx.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
+			"success": false,
+			"error":   gin.H{"code": "UNAUTHORIZED", "message": "Token tidak valid atau tidak ditemukan"},
+		})
+	}
+	adminRoleMiddleware := func(ctx *gin.Context) {
+		role, exists := ctx.Get(handler.ContextKeyRole)
+		if !exists {
+			ctx.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
+				"success": false,
+				"error":   gin.H{"code": "UNAUTHORIZED", "message": "Token tidak valid atau tidak ditemukan"},
+			})
+			return
+		}
+		if role != "admin" {
+			ctx.AbortWithStatusJSON(http.StatusForbidden, gin.H{
+				"success": false,
+				"error":   gin.H{"code": "FORBIDDEN", "message": "Akses hanya untuk admin"},
+			})
+			return
+		}
+		ctx.Next()
+	}
+
+	if err := router.RegisterClassRoutes(engine, classHandler, authMiddleware, adminRoleMiddleware); err != nil {
+		return fmt.Errorf("could not register class routes: %w", err)
 	}
 
 	server := &http.Server{

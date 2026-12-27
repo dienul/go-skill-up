@@ -1,10 +1,15 @@
+// Package router registers HTTP routes and middleware for the application.
 package router
 
 import (
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
 	"time"
+
+	// Sesuaikan "go-skill-up" dengan baris pertama (module ...) di go.mod
+	"go-skill-up/internal/handler"
 
 	"github.com/gin-gonic/gin"
 )
@@ -51,4 +56,38 @@ func New() (*gin.Engine, error) {
 	})
 
 	return engine, nil
+}
+
+// RegisterClassRoutes registers public catalog and admin class management routes (FR-02).
+func RegisterClassRoutes(
+	engine *gin.Engine,
+	classHandler *handler.ClassHandler,
+	authMiddleware gin.HandlerFunc,
+	adminRoleMiddleware gin.HandlerFunc,
+) error {
+	if engine == nil {
+		return errors.New("router engine is required")
+	}
+	if classHandler == nil {
+		return errors.New("class handler is required")
+	}
+	if authMiddleware == nil || adminRoleMiddleware == nil {
+		return errors.New("auth and admin role middlewares are required")
+	}
+
+	v1 := engine.Group("/api/v1")
+
+	// Public catalog (API-03, API-04) — tanpa JWT
+	v1.GET("/classes", classHandler.ListPublicClasses)
+	v1.GET("/classes/:class_id", classHandler.GetPublicClassDetail)
+
+	// Admin class management (API-05–API-09) — wajib JWT + role admin
+	admin := v1.Group("/admin", authMiddleware, adminRoleMiddleware)
+	admin.POST("/classes", classHandler.CreateClass)
+	admin.GET("/classes", classHandler.ListAdminClasses)
+	admin.GET("/classes/:class_id", classHandler.GetAdminClassDetail)
+	admin.PATCH("/classes/:class_id", classHandler.UpdateClass)
+	admin.GET("/classes/:class_id/participants", classHandler.ListClassParticipants)
+
+	return nil
 }
