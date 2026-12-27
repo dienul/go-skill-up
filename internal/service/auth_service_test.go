@@ -12,6 +12,7 @@ import (
 	"go-skill-up/internal/models"
 	"go-skill-up/internal/repository"
 	"go-skill-up/internal/utils"
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
 
@@ -134,5 +135,11 @@ func TestLoginErrors(t *testing.T) {
 				t.Fatal("unexpected login error")
 			}
 		})
+	}
+}
+
+func TestDummyLoginHashUsesBcrypt(t *testing.T) {
+	if err := utils.ComparePassword(dummyPasswordHash, "unknown-password"); !errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
+		t.Fatal("dummy hash must perform a valid bcrypt comparison")
 	}
 }

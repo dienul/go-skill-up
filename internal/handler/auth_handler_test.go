@@ -139,3 +139,23 @@ func TestLoginHandler(t *testing.T) {
 		})
 	}
 }
+
+func TestAuthRequestsRejectUnknownFields(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	for _, test := range []struct{ path, body string }{
+		{"/api/v1/auth/register", `{"name":"Student","email":"student@example.com","password":"secret","unknown":1}`},
+		{"/api/v1/auth/login", `{"email":"student@example.com","password":"secret","unknown":1}`},
+	} {
+		engine := gin.New()
+		authHandler := NewAuthHandler(service.NewAuthService(fakeUsers{}, "test-secret", time.Hour))
+		engine.POST("/api/v1/auth/register", authHandler.Register)
+		engine.POST("/api/v1/auth/login", authHandler.Login)
+		request := httptest.NewRequest(http.MethodPost, test.path, strings.NewReader(test.body))
+		request.Header.Set("Content-Type", "application/json")
+		response := httptest.NewRecorder()
+		engine.ServeHTTP(response, request)
+		if response.Code != http.StatusUnprocessableEntity || !strings.Contains(response.Body.String(), "VALIDATION_ERROR") {
+			t.Fatal("unknown field was accepted")
+		}
+	}
+}

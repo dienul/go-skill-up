@@ -1,7 +1,9 @@
 package handler
 
 import (
+	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 
 	"go-skill-up/internal/dto"
@@ -21,7 +23,7 @@ func NewAuthHandler(authService *service.AuthService) *AuthHandler {
 
 func (handler *AuthHandler) Register(ctx *gin.Context) {
 	var request dto.RegisterRequest
-	if err := ctx.ShouldBindJSON(&request); err != nil {
+	if err := decodeAuthRequest(ctx, &request); err != nil {
 		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"success": false, "error": gin.H{"code": "VALIDATION_ERROR", "message": "Invalid registration input"}})
 		return
 	}
@@ -43,7 +45,7 @@ func (handler *AuthHandler) Register(ctx *gin.Context) {
 
 func (handler *AuthHandler) Login(ctx *gin.Context) {
 	var request dto.LoginRequest
-	if err := ctx.ShouldBindJSON(&request); err != nil {
+	if err := decodeAuthRequest(ctx, &request); err != nil {
 		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"success": false, "error": gin.H{"code": "VALIDATION_ERROR", "message": "Invalid login input"}})
 		return
 	}
@@ -61,4 +63,18 @@ func (handler *AuthHandler) Login(ctx *gin.Context) {
 		return
 	}
 	ctx.JSON(http.StatusOK, response)
+}
+
+// decodeAuthRequest rejects fields outside an auth request DTO.
+func decodeAuthRequest(ctx *gin.Context, request any) error {
+	decoder := json.NewDecoder(ctx.Request.Body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(request); err != nil {
+		return err
+	}
+	var extra any
+	if err := decoder.Decode(&extra); err != io.EOF {
+		return errors.New("unexpected content after auth request")
+	}
+	return nil
 }

@@ -28,6 +28,10 @@ func (repository *UserRepository) Create(ctx context.Context, user *models.User)
 		return nil
 	}
 
+	return mapCreateError(err)
+}
+
+func mapCreateError(err error) error {
 	var postgresError *pgconn.PgError
 	if errors.As(err, &postgresError) && postgresError.Code == "23505" &&
 		(postgresError.ConstraintName == "users_email_unique" ||

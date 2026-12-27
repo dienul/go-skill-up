@@ -20,6 +20,9 @@ var ErrInvalidRegistration = errors.New("invalid registration input")
 var ErrInvalidLogin = errors.New("invalid login input")
 var ErrInvalidCredentials = errors.New("invalid credentials")
 
+// A valid bcrypt hash makes unknown-email checks do the same comparison work.
+const dummyPasswordHash = "$2a$10$gQAW/DWw.ywnIB9RjgL8MO8/2W..pO3WPTAv/DsayQefyFyY/AUye"
+
 type userStore interface {
 	FindByEmail(context.Context, string) (*models.User, error)
 	Create(context.Context, *models.User) error
@@ -72,6 +75,7 @@ func (service *AuthService) Login(ctx context.Context, request dto.LoginRequest)
 
 	user, err := service.users.FindByEmail(ctx, email)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
+		_ = utils.ComparePassword(dummyPasswordHash, request.Password)
 		return dto.LoginResponse{}, ErrInvalidCredentials
 	}
 	if err != nil {
