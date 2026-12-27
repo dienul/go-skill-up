@@ -21,6 +21,17 @@ func NewAuthHandler(authService *service.AuthService) *AuthHandler {
 	return &AuthHandler{service: authService}
 }
 
+// Register creates a Student account.
+// @Summary Register a Student
+// @Tags Authentication
+// @Accept json
+// @Produce json
+// @Param request body dto.RegisterRequest true "Student registration"
+// @Success 201 {object} dto.RegisterResponse
+// @Failure 409 {object} dto.ErrorResponse "EMAIL_EXISTS"
+// @Failure 422 {object} dto.ErrorResponse "VALIDATION_ERROR"
+// @Failure 500 {object} dto.ErrorResponse "INTERNAL_ERROR"
+// @Router /api/v1/auth/register [post]
 func (handler *AuthHandler) Register(ctx *gin.Context) {
 	var request dto.RegisterRequest
 	if err := decodeAuthRequest(ctx, &request); err != nil {
@@ -43,6 +54,17 @@ func (handler *AuthHandler) Register(ctx *gin.Context) {
 	ctx.JSON(http.StatusCreated, user)
 }
 
+// Login returns an access token for an Admin or Student.
+// @Summary Log in
+// @Tags Authentication
+// @Accept json
+// @Produce json
+// @Param request body dto.LoginRequest true "Credentials"
+// @Success 200 {object} dto.LoginResponse
+// @Failure 401 {object} dto.ErrorResponse "INVALID_CREDENTIALS"
+// @Failure 422 {object} dto.ErrorResponse "VALIDATION_ERROR"
+// @Failure 500 {object} dto.ErrorResponse "INTERNAL_ERROR"
+// @Router /api/v1/auth/login [post]
 func (handler *AuthHandler) Login(ctx *gin.Context) {
 	var request dto.LoginRequest
 	if err := decodeAuthRequest(ctx, &request); err != nil {

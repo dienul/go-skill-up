@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 
 	"go-skill-up/internal/handler"
 )
@@ -45,12 +47,7 @@ func New(authHandler ...*handler.AuthHandler) (*gin.Engine, error) {
 		})
 	})
 
-	engine.GET("/health", func(ctx *gin.Context) {
-		ctx.JSON(http.StatusOK, gin.H{
-			"success": true,
-			"data":    gin.H{"status": "ok"},
-		})
-	})
+	engine.GET("/health", health)
 
 	if len(authHandler) > 0 && authHandler[0] != nil {
 		engine.POST("/api/v1/auth/register", authHandler[0].Register)
@@ -58,4 +55,22 @@ func New(authHandler ...*handler.AuthHandler) (*gin.Engine, error) {
 	}
 
 	return engine, nil
+}
+
+// EnableSwagger serves the documentation UI when local configuration allows it.
+func EnableSwagger(engine *gin.Engine) {
+	engine.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+}
+
+// health returns application liveness.
+// @Summary Check application liveness
+// @Tags Health
+// @Produce json
+// @Success 200 {object} dto.HealthResponse
+// @Router /health [get]
+func health(ctx *gin.Context) {
+	ctx.JSON(http.StatusOK, gin.H{
+		"success": true,
+		"data":    gin.H{"status": "ok"},
+	})
 }

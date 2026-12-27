@@ -116,3 +116,24 @@ Set `JWT_SECRET` to a private, unpredictable value and `JWT_EXPIRATION` to a pos
 ## Manual authentication check
 
 After setting real local values in the ignored `.env`, start the API from the project root. The Admin seeder is disabled unless `ADMIN_SEEDER_ENABLED=true`; enable it only for an approved local run, then turn it off. In Postman, send `POST http://localhost:8080/api/v1/auth/register` with JSON `{"name":"Student Demo","email":"student@example.com","password":"example-password"}` to create a Student. Send `POST http://localhost:8080/api/v1/auth/login` with `{"email":"student@example.com","password":"example-password"}` to obtain a Bearer token. After the Admin account exists, log in through the same endpoint using its private credentials. An unknown email and a wrong password both return `401 INVALID_CREDENTIALS`. Use an email you are comfortable saving in the development database. No automated test writes to `skillup_dev`.
+
+## Swagger documentation
+
+The generated Swagger 2.0 files are in `docs/`. They describe `GET /health`, `POST /api/v1/auth/register`, and `POST /api/v1/auth/login`. Bearer JWT is defined for future protected routes. The current three endpoints remain public.
+
+Set `SWAGGER_ENABLED=true` in the ignored local `.env` or GoLand Run configuration to serve `http://localhost:8080/swagger/index.html`. The default is `false`. Process environment values take precedence over `.env`. Disable the UI outside environments where API documentation is explicitly wanted.
+
+After editing endpoint comments or DTOs, regenerate the files from the project root. Install the pinned generator once with:
+
+```powershell
+go install github.com/swaggo/swag/cmd/swag@v1.16.6
+swag init -g main.go -d cmd/api,internal/handler,internal/router,internal/dto -o docs --parseDependency --parseInternal
+```
+
+If `swag` is not on your PowerShell PATH, run the same command through Go:
+
+```powershell
+go run github.com/swaggo/swag/cmd/swag@v1.16.6 init -g main.go -d cmd/api,internal/handler,internal/router,internal/dto -o docs --parseDependency --parseInternal
+```
+
+Use private local credentials when trying register or login in Swagger UI. The committed specification contains no working passwords, token values, or signing secrets.

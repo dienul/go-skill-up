@@ -14,6 +14,7 @@ import (
 
 	"github.com/joho/godotenv"
 
+	_ "go-skill-up/docs"
 	"go-skill-up/internal/config"
 	"go-skill-up/internal/database"
 	"go-skill-up/internal/handler"
@@ -24,6 +25,14 @@ import (
 	"go-skill-up/internal/service"
 )
 
+// @title SkillUp API
+// @version 3.0
+// @description SkillUp Core MVP API.
+// @BasePath /
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+// @description Enter Bearer followed by a JWT.
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -94,6 +103,10 @@ func run(ctx context.Context) error {
 	engine, err := router.New(authHandler)
 	if err != nil {
 		return err
+	}
+
+	if cfg.SwaggerEnabled {
+		router.EnableSwagger(engine)
 	}
 
 	server := &http.Server{

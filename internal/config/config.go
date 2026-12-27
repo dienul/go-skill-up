@@ -15,6 +15,7 @@ type Config struct {
 	AppPort               int
 	DatabaseURL           string
 	DBAutoMigrate         bool
+	SwaggerEnabled        bool
 	AdminSeederEnabled    bool
 	AdminName             string
 	AdminEmail            string
@@ -57,6 +58,14 @@ func Load() (Config, error) {
 			return Config{}, errors.New("DB_AUTO_MIGRATE must be true or false")
 		}
 		cfg.DBAutoMigrate = enabled
+	}
+
+	if value, present := os.LookupEnv("SWAGGER_ENABLED"); present {
+		enabled, err := strconv.ParseBool(strings.TrimSpace(value))
+		if err != nil {
+			return Config{}, errors.New("SWAGGER_ENABLED must be true or false")
+		}
+		cfg.SwaggerEnabled = enabled
 	}
 
 	if value, present := os.LookupEnv("ADMIN_SEEDER_ENABLED"); present {

@@ -19,6 +19,7 @@ func setValidEnvironment(t *testing.T) {
 	// Make the tests independent of local environment settings.
 	for _, name := range []string{
 		"DB_AUTO_MIGRATE",
+		"SWAGGER_ENABLED",
 		"DB_PING_TIMEOUT",
 		"HTTP_READ_HEADER_TIMEOUT",
 		"HTTP_READ_TIMEOUT",
@@ -224,6 +225,30 @@ func TestLoadJWTConfiguration(t *testing.T) {
 			_, err := Load()
 			if (err == nil) != test.valid {
 				t.Fatal("unexpected JWT configuration result")
+			}
+		})
+	}
+}
+
+func TestLoadSwaggerSetting(t *testing.T) {
+	for _, test := range []struct {
+		value   string
+		enabled bool
+		valid   bool
+	}{
+		{"true", true, true},
+		{"false", false, true},
+		{"invalid", false, false},
+	} {
+		t.Run(test.value, func(t *testing.T) {
+			setValidEnvironment(t)
+			t.Setenv("SWAGGER_ENABLED", test.value)
+			cfg, err := Load()
+			if (err == nil) != test.valid {
+				t.Fatal("wrong Swagger setting validation")
+			}
+			if err == nil && cfg.SwaggerEnabled != test.enabled {
+				t.Fatal("wrong Swagger enabled value")
 			}
 		})
 	}
