@@ -61,7 +61,7 @@ func TestUserIntegration(t *testing.T) {
 			t.Fatal("could not insert the first test user")
 		}
 		err := tx.Create(&duplicate).Error
-		if err == nil || !strings.Contains(err.Error(), "users_email_unique") {
+		if err == nil || (!strings.Contains(err.Error(), "users_email_unique") && !strings.Contains(err.Error(), "uni_users_email")) {
 			t.Error("the unique email constraint did not reject the duplicate")
 		}
 	})
