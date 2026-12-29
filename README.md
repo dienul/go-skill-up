@@ -113,6 +113,19 @@ For manual verification after approval, start the app and check the Admin row us
 
 Set `JWT_SECRET` to a private, unpredictable value and `JWT_EXPIRATION` to a positive Go duration such as `1h` in the ignored local `.env` file. The example file contains a placeholder, so replace it before using tokens. Existing process environment values take precedence. Application startup now requires both settings and validates the duration. The utility signs HS256 tokens with a user ID, role, issue time, and expiration. Login and authentication middleware will use it in later substages.
 
+## Midtrans Sandbox configuration
+
+Midtrans is disabled by default, and the application starts without credentials. To enable it, set these values in the ignored local `.env`:
+
+| Variable | Required or default | Purpose |
+| --- | --- | --- |
+| `MIDTRANS_ENABLED` | `false` | Turn on Midtrans configuration. |
+| `MIDTRANS_SERVER_KEY` | Required when enabled | Server Key from the Midtrans dashboard in Sandbox mode. |
+
+The client in `internal/integration/midtrans` always uses the Sandbox. Never commit the Server Key or use a Production key. Midtrans accepts whole Rupiah only, so an amount such as `150000.50` is rejected instead of rounded.
+
+No endpoint uses Midtrans yet. Enabling it currently only checks that the Server Key is set.
+
 ## Manual authentication check
 
 After setting real local values in the ignored `.env`, start the API from the project root. The Admin seeder is disabled unless `ADMIN_SEEDER_ENABLED=true`; enable it only for an approved local run, then turn it off. In Postman, send `POST http://localhost:8080/api/v1/auth/register` with JSON `{"name":"Student Demo","email":"student@example.com","password":"example-password"}` to create a Student. Send `POST http://localhost:8080/api/v1/auth/login` with `{"email":"student@example.com","password":"example-password"}` to obtain a Bearer token. After the Admin account exists, log in through the same endpoint using its private credentials. An unknown email and a wrong password both return `401 INVALID_CREDENTIALS`. Use an email you are comfortable saving in the development database. No automated test writes to `skillup_dev`.

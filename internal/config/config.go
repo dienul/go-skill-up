@@ -22,6 +22,8 @@ type Config struct {
 	AdminPassword         string
 	JWTSecret             string
 	JWTExpiration         time.Duration
+	MidtransEnabled       bool
+	MidtransServerKey     string
 	DBPingTimeout         time.Duration
 	HTTPReadHeaderTimeout time.Duration
 	HTTPReadTimeout       time.Duration
@@ -94,6 +96,20 @@ func Load() (Config, error) {
 			return Config{}, errors.New("JWT_EXPIRATION must be a duration of at least 1s")
 		}
 		cfg.JWTExpiration = expiration
+	}
+
+	if value, present := os.LookupEnv("MIDTRANS_ENABLED"); present {
+		enabled, err := strconv.ParseBool(strings.TrimSpace(value))
+		if err != nil {
+			return Config{}, errors.New("MIDTRANS_ENABLED must be true or false")
+		}
+		cfg.MidtransEnabled = enabled
+	}
+	if cfg.MidtransEnabled {
+		cfg.MidtransServerKey = strings.TrimSpace(os.Getenv("MIDTRANS_SERVER_KEY"))
+		if cfg.MidtransServerKey == "" {
+			return Config{}, errors.New("MIDTRANS_SERVER_KEY is required when Midtrans is enabled")
+		}
 	}
 
 	timeouts := []struct {
