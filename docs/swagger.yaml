@@ -1,0 +1,160 @@
+basePath: /
+definitions:
+  dto.ErrorDetail:
+    properties:
+      code:
+        type: string
+      message:
+        type: string
+    type: object
+  dto.ErrorResponse:
+    properties:
+      error:
+        $ref: '#/definitions/dto.ErrorDetail'
+      success:
+        example: false
+        type: boolean
+    type: object
+  dto.HealthData:
+    properties:
+      status:
+        example: ok
+        type: string
+    type: object
+  dto.HealthResponse:
+    properties:
+      data:
+        $ref: '#/definitions/dto.HealthData'
+      success:
+        example: true
+        type: boolean
+    type: object
+  dto.LoginRequest:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
+  dto.LoginResponse:
+    properties:
+      access_token:
+        type: string
+      expires_in:
+        type: integer
+      role:
+        type: string
+      token_type:
+        type: string
+    type: object
+  dto.RegisterRequest:
+    properties:
+      email:
+        type: string
+      name:
+        type: string
+      password:
+        type: string
+    type: object
+  dto.RegisterResponse:
+    properties:
+      email:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      role:
+        type: string
+    type: object
+info:
+  contact: {}
+  description: SkillUp Core MVP API.
+  title: SkillUp API
+  version: "3.0"
+paths:
+  /api/v1/auth/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Credentials
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.LoginResponse'
+        "401":
+          description: INVALID_CREDENTIALS
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "422":
+          description: VALIDATION_ERROR
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: Log in
+      tags:
+      - Authentication
+  /api/v1/auth/register:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Student registration
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dto.RegisterResponse'
+        "409":
+          description: EMAIL_EXISTS
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "422":
+          description: VALIDATION_ERROR
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: Register a Student
+      tags:
+      - Authentication
+  /health:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.HealthResponse'
+      summary: Check application liveness
+      tags:
+      - Health
+securityDefinitions:
+  BearerAuth:
+    description: Enter Bearer followed by a JWT.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
