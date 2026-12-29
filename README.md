@@ -93,3 +93,47 @@ For unit tests, leave `TEST_DATABASE_URL` unset. Database integration tests are 
 Remove-Item Env:TEST_DATABASE_URL -ErrorAction SilentlyContinue
 go test -count=1 -v ./...
 ```
+
+## Admin seeder
+
+The seeder is disabled by default. To create the first Admin during a separately approved local run, set these values in the ignored local `.env` file or the GoLand Run configuration, then start the API from the project root:
+
+```dotenv
+ADMIN_SEEDER_ENABLED=true
+ADMIN_NAME=Local Admin
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=replace_with_a_private_password
+```
+
+Replace the example values before use. The app validates these settings, normalizes the email, hashes the password, and creates the Admin after migration and before HTTP starts. Later starts leave an existing Admin and its password unchanged. An email already used by a Student stops startup with a safe error. Disable the flag after initial creation. Process environment values take precedence over `.env`. Never commit real seeder credentials.
+
+For manual verification after approval, start the app and check the Admin row using a read-only database query. Confirm `role = 'admin'` and that `password_hash` begins with a bcrypt prefix without printing its value. Restart the app with the same settings and confirm the row count and password hash remain unchanged.
+
+## JWT configuration
+
+Set `JWT_SECRET` to a private, unpredictable value and `JWT_EXPIRATION` to a positive Go duration such as `1h` in the ignored local `.env` file. The example file contains a placeholder, so replace it before using tokens. Existing process environment values take precedence. Application startup now requires both settings and validates the duration. The utility signs HS256 tokens with a user ID, role, issue time, and expiration. Login and authentication middleware will use it in later substages.
+
+## Manual authentication check
+
+After setting real local values in the ignored `.env`, start the API from the project root. The Admin seeder is disabled unless `ADMIN_SEEDER_ENABLED=true`; enable it only for an approved local run, then turn it off. In Postman, send `POST http://localhost:8080/api/v1/auth/register` with JSON `{"name":"Student Demo","email":"student@example.com","password":"example-password"}` to create a Student. Send `POST http://localhost:8080/api/v1/auth/login` with `{"email":"student@example.com","password":"example-password"}` to obtain a Bearer token. After the Admin account exists, log in through the same endpoint using its private credentials. An unknown email and a wrong password both return `401 INVALID_CREDENTIALS`. Use an email you are comfortable saving in the development database. No automated test writes to `skillup_dev`.
+
+## Swagger documentation
+
+The generated Swagger 2.0 files are in `docs/`. They describe `GET /health`, `POST /api/v1/auth/register`, and `POST /api/v1/auth/login`. Bearer JWT is defined for future protected routes. The current three endpoints remain public.
+
+Set `SWAGGER_ENABLED=true` in the ignored local `.env` or GoLand Run configuration to serve `http://localhost:8080/swagger/index.html`. The default is `false`. Process environment values take precedence over `.env`. Disable the UI outside environments where API documentation is explicitly wanted.
+
+After editing endpoint comments or DTOs, regenerate the files from the project root. Install the pinned generator once with:
+
+```powershell
+go install github.com/swaggo/swag/cmd/swag@v1.16.6
+swag init -g main.go -d cmd/api,internal/handler,internal/router,internal/dto -o docs --parseDependency --parseInternal
+```
+
+If `swag` is not on your PowerShell PATH, run the same command through Go:
+
+```powershell
+go run github.com/swaggo/swag/cmd/swag@v1.16.6 init -g main.go -d cmd/api,internal/handler,internal/router,internal/dto -o docs --parseDependency --parseInternal
+```
+
+Use private local credentials when trying register or login in Swagger UI. The committed specification contains no working passwords, token values, or signing secrets.

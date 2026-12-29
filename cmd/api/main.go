@@ -14,12 +14,25 @@ import (
 
 	"github.com/joho/godotenv"
 
+	_ "go-skill-up/docs"
 	"go-skill-up/internal/config"
 	"go-skill-up/internal/database"
+	"go-skill-up/internal/handler"
 	"go-skill-up/internal/migration"
+	"go-skill-up/internal/repository"
 	"go-skill-up/internal/router"
+	"go-skill-up/internal/seeder"
+	"go-skill-up/internal/service"
 )
 
+// @title SkillUp API
+// @version 3.0
+// @description SkillUp Core MVP API.
+// @BasePath /
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+// @description Enter Bearer followed by a JWT.
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -79,9 +92,21 @@ func run(ctx context.Context) error {
 		slog.Info("database migration finished")
 	}
 
-	engine, err := router.New()
+	users := repository.NewUserRepository(db)
+	if cfg.AdminSeederEnabled {
+		if err := seeder.NewAdminSeeder(users).Seed(ctx, cfg.AdminName, cfg.AdminEmail, cfg.AdminPassword); err != nil {
+			return fmt.Errorf("Admin seeder failed: %w", err)
+		}
+	}
+	authService := service.NewAuthService(users, cfg.JWTSecret, cfg.JWTExpiration)
+	authHandler := handler.NewAuthHandler(authService)
+	engine, err := router.New(authHandler)
 	if err != nil {
 		return err
+	}
+
+	if cfg.SwaggerEnabled {
+		router.EnableSwagger(engine)
 	}
 
 	server := &http.Server{
