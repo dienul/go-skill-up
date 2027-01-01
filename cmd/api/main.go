@@ -18,6 +18,7 @@ import (
 	"go-skill-up/internal/config"
 	"go-skill-up/internal/database"
 	"go-skill-up/internal/handler"
+	"go-skill-up/internal/middleware"
 	"go-skill-up/internal/migration"
 	"go-skill-up/internal/repository"
 	"go-skill-up/internal/router"
@@ -103,6 +104,16 @@ func run(ctx context.Context) error {
 	engine, err := router.New(authHandler)
 	if err != nil {
 		return err
+	}
+
+	classRepo := repository.NewClassRepository(db)
+	classService := service.NewClassService(classRepo)
+	classHandler := handler.NewClassHandler(classService)
+
+	authMiddleware := middleware.Authenticate(cfg.JWTSecret)
+	adminRoleMiddleware := middleware.Authorize("admin")
+	if err := router.RegisterClassRoutes(engine, classHandler, authMiddleware, adminRoleMiddleware); err != nil {
+		return fmt.Errorf("could not register class routes: %w", err)
 	}
 
 	if cfg.SwaggerEnabled {

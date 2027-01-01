@@ -28,9 +28,9 @@ func NewAuthHandler(authService *service.AuthService) *AuthHandler {
 // @Produce json
 // @Param request body dto.RegisterRequest true "Student registration"
 // @Success 201 {object} dto.RegisterResponse
-// @Failure 409 {object} dto.ErrorResponse "EMAIL_EXISTS"
-// @Failure 422 {object} dto.ErrorResponse "VALIDATION_ERROR"
-// @Failure 500 {object} dto.ErrorResponse "INTERNAL_ERROR"
+// @Failure 409 {object} dto.APIErrorResponse "EMAIL_EXISTS"
+// @Failure 422 {object} dto.APIErrorResponse "VALIDATION_ERROR"
+// @Failure 500 {object} dto.APIErrorResponse "INTERNAL_ERROR"
 // @Router /api/v1/auth/register [post]
 func (handler *AuthHandler) Register(ctx *gin.Context) {
 	var request dto.RegisterRequest
@@ -61,9 +61,9 @@ func (handler *AuthHandler) Register(ctx *gin.Context) {
 // @Produce json
 // @Param request body dto.LoginRequest true "Credentials"
 // @Success 200 {object} dto.LoginResponse
-// @Failure 401 {object} dto.ErrorResponse "INVALID_CREDENTIALS"
-// @Failure 422 {object} dto.ErrorResponse "VALIDATION_ERROR"
-// @Failure 500 {object} dto.ErrorResponse "INTERNAL_ERROR"
+// @Failure 401 {object} dto.APIErrorResponse "INVALID_CREDENTIALS"
+// @Failure 422 {object} dto.APIErrorResponse "VALIDATION_ERROR"
+// @Failure 500 {object} dto.APIErrorResponse "INTERNAL_ERROR"
 // @Router /api/v1/auth/login [post]
 func (handler *AuthHandler) Login(ctx *gin.Context) {
 	var request dto.LoginRequest

@@ -36,13 +36,3 @@ type HealthResponse struct {
 	Success bool       `json:"success" example:"true"`
 	Data    HealthData `json:"data"`
 }
-
-type ErrorDetail struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
-}
-
-type ErrorResponse struct {
-	Success bool        `json:"success" example:"false"`
-	Error   ErrorDetail `json:"error"`
-}
