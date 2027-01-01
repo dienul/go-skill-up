@@ -1,19 +1,65 @@
 basePath: /
 definitions:
-  dto.ErrorDetail:
+  dto.APIErrorBody:
     properties:
       code:
         type: string
+      details:
+        items:
+          $ref: '#/definitions/dto.ErrorDetail'
+        type: array
       message:
         type: string
     type: object
-  dto.ErrorResponse:
+  dto.APIErrorResponse:
     properties:
       error:
-        $ref: '#/definitions/dto.ErrorDetail'
+        $ref: '#/definitions/dto.APIErrorBody'
       success:
-        example: false
         type: boolean
+    type: object
+  dto.APIResponse:
+    properties:
+      data: {}
+      meta:
+        $ref: '#/definitions/dto.PaginationMeta'
+      success:
+        type: boolean
+    type: object
+  dto.ClassResponse:
+    properties:
+      category:
+        type: string
+      description:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      price:
+        type: string
+      status:
+        type: string
+    type: object
+  dto.CreateClassRequest:
+    properties:
+      category:
+        type: string
+      description:
+        type: string
+      name:
+        type: string
+      price:
+        type: string
+      status:
+        type: string
+    type: object
+  dto.ErrorDetail:
+    properties:
+      field:
+        type: string
+      message:
+        type: string
     type: object
   dto.HealthData:
     properties:
@@ -47,6 +93,26 @@ definitions:
       token_type:
         type: string
     type: object
+  dto.PaginationMeta:
+    properties:
+      limit:
+        type: integer
+      page:
+        type: integer
+      total:
+        type: integer
+      total_pages:
+        type: integer
+    type: object
+  dto.ParticipantResponse:
+    properties:
+      joined_at:
+        type: string
+      name:
+        type: string
+      user_id:
+        type: integer
+    type: object
   dto.RegisterRequest:
     properties:
       email:
@@ -67,12 +133,299 @@ definitions:
       role:
         type: string
     type: object
+  dto.UpdateClassRequest:
+    properties:
+      category:
+        type: string
+      description:
+        type: string
+      name:
+        type: string
+      price:
+        type: string
+      status:
+        type: string
+    type: object
 info:
   contact: {}
   description: SkillUp Core MVP API.
   title: SkillUp API
   version: "3.0"
 paths:
+  /api/v1/admin/classes:
+    get:
+      description: Mengembalikan seluruh kelas (active dan inactive) milik Admin yang
+        login.
+      parameters:
+      - description: Nomor halaman (default 1)
+        in: query
+        name: page
+        type: integer
+      - description: Jumlah item per halaman (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/dto.APIResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.ClassResponse'
+                  type: array
+                meta:
+                  $ref: '#/definitions/dto.PaginationMeta'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Daftar kelas milik Admin
+      tags:
+      - Classes (Admin)
+    post:
+      consumes:
+      - application/json
+      description: Membuat kelas baru milik Admin yang sedang login. admin_id diambil
+        dari token JWT.
+      parameters:
+      - description: Data kelas
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateClassRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/dto.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.ClassResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Buat kelas baru (Admin)
+      tags:
+      - Classes (Admin)
+  /api/v1/admin/classes/{class_id}:
+    get:
+      description: Mengembalikan detail kelas milik Admin (active atau inactive).
+      parameters:
+      - description: ID kelas
+        in: path
+        name: class_id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/dto.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.ClassResponse'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Detail kelas milik Admin
+      tags:
+      - Classes (Admin)
+    patch:
+      consumes:
+      - application/json
+      description: Partial update kelas milik Admin. Minimal satu field wajib dikirim.
+        Tidak mengubah snapshot transaksi.
+      parameters:
+      - description: ID kelas
+        in: path
+        name: class_id
+        required: true
+        type: integer
+      - description: Field kelas yang diubah
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateClassRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/dto.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.ClassResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Ubah kelas milik Admin
+      tags:
+      - Classes (Admin)
+  /api/v1/admin/classes/{class_id}/participants:
+    get:
+      description: Mengembalikan daftar peserta terdaftar pada kelas milik Admin tanpa
+        data password.
+      parameters:
+      - description: ID kelas
+        in: path
+        name: class_id
+        required: true
+        type: integer
+      - description: Nomor halaman (default 1)
+        in: query
+        name: page
+        type: integer
+      - description: Jumlah item per halaman (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/dto.APIResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.ParticipantResponse'
+                  type: array
+                meta:
+                  $ref: '#/definitions/dto.PaginationMeta'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Daftar peserta kelas milik Admin
+      tags:
+      - Classes (Admin)
   /api/v1/auth/login:
     post:
       consumes:
@@ -94,15 +447,15 @@ paths:
         "401":
           description: INVALID_CREDENTIALS
           schema:
-            $ref: '#/definitions/dto.ErrorResponse'
+            $ref: '#/definitions/dto.APIErrorResponse'
         "422":
           description: VALIDATION_ERROR
           schema:
-            $ref: '#/definitions/dto.ErrorResponse'
+            $ref: '#/definitions/dto.APIErrorResponse'
         "500":
           description: INTERNAL_ERROR
           schema:
-            $ref: '#/definitions/dto.ErrorResponse'
+            $ref: '#/definitions/dto.APIErrorResponse'
       summary: Log in
       tags:
       - Authentication
@@ -127,18 +480,95 @@ paths:
         "409":
           description: EMAIL_EXISTS
           schema:
-            $ref: '#/definitions/dto.ErrorResponse'
+            $ref: '#/definitions/dto.APIErrorResponse'
         "422":
           description: VALIDATION_ERROR
           schema:
-            $ref: '#/definitions/dto.ErrorResponse'
+            $ref: '#/definitions/dto.APIErrorResponse'
         "500":
           description: INTERNAL_ERROR
           schema:
-            $ref: '#/definitions/dto.ErrorResponse'
+            $ref: '#/definitions/dto.APIErrorResponse'
       summary: Register a Student
       tags:
       - Authentication
+  /api/v1/classes:
+    get:
+      description: Mengembalikan daftar kelas berstatus active dengan pagination tanpa
+        memerlukan login.
+      parameters:
+      - description: Nomor halaman (default 1)
+        in: query
+        name: page
+        type: integer
+      - description: Jumlah item per halaman (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/dto.APIResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.ClassResponse'
+                  type: array
+                meta:
+                  $ref: '#/definitions/dto.PaginationMeta'
+              type: object
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+      summary: Daftar katalog kelas publik
+      tags:
+      - Classes (Public)
+  /api/v1/classes/{class_id}:
+    get:
+      description: Mengembalikan detail satu kelas berstatus active tanpa peserta,
+        transaksi, atau soal.
+      parameters:
+      - description: ID kelas
+        in: path
+        name: class_id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/dto.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.ClassResponse'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+      summary: Detail kelas publik
+      tags:
+      - Classes (Public)
   /health:
     get:
       produces:
