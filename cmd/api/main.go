@@ -12,26 +12,28 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
 
+	_ "go-skill-up/docs"
 	"go-skill-up/internal/config"
 	"go-skill-up/internal/database"
 	"go-skill-up/internal/handler"
+	"go-skill-up/internal/middleware"
 	"go-skill-up/internal/migration"
 	"go-skill-up/internal/repository"
 	"go-skill-up/internal/router"
+	"go-skill-up/internal/seeder"
 	"go-skill-up/internal/service"
 )
 
-// @title                       SkillUp API
-// @version                     1.0
-// @description                 REST API untuk platform kelas berbayar dan quiz SkillUp (Core MVP v3.0).
-// @BasePath                    /api/v1
-// @securityDefinitions.apikey  BearerAuth
-// @in                          header
-// @name                        Authorization
-// @description                 Masukkan token dengan format: Bearer <jwt>
+// @title SkillUp API
+// @version 3.0
+// @description SkillUp Core MVP API.
+// @BasePath /
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+// @description Enter Bearer followed by a JWT.
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -91,7 +93,15 @@ func run(ctx context.Context) error {
 		slog.Info("database migration finished")
 	}
 
-	engine, err := router.New()
+	users := repository.NewUserRepository(db)
+	if cfg.AdminSeederEnabled {
+		if err := seeder.NewAdminSeeder(users).Seed(ctx, cfg.AdminName, cfg.AdminEmail, cfg.AdminPassword); err != nil {
+			return fmt.Errorf("Admin seeder failed: %w", err)
+		}
+	}
+	authService := service.NewAuthService(users, cfg.JWTSecret, cfg.JWTExpiration)
+	authHandler := handler.NewAuthHandler(authService)
+	engine, err := router.New(authHandler)
 	if err != nil {
 		return err
 	}
@@ -100,35 +110,14 @@ func run(ctx context.Context) error {
 	classService := service.NewClassService(classRepo)
 	classHandler := handler.NewClassHandler(classService)
 
-	// Sementara sebelum branch FR-01 (Authentication & Authorization) di-merge:
-	// endpoint /api/v1/admin/* ditolak secara fail-closed.
-	authMiddleware := func(ctx *gin.Context) {
-		ctx.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
-			"success": false,
-			"error":   gin.H{"code": "UNAUTHORIZED", "message": "Token tidak valid atau tidak ditemukan"},
-		})
-	}
-	adminRoleMiddleware := func(ctx *gin.Context) {
-		role, exists := ctx.Get(handler.ContextKeyRole)
-		if !exists {
-			ctx.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
-				"success": false,
-				"error":   gin.H{"code": "UNAUTHORIZED", "message": "Token tidak valid atau tidak ditemukan"},
-			})
-			return
-		}
-		if role != "admin" {
-			ctx.AbortWithStatusJSON(http.StatusForbidden, gin.H{
-				"success": false,
-				"error":   gin.H{"code": "FORBIDDEN", "message": "Akses hanya untuk admin"},
-			})
-			return
-		}
-		ctx.Next()
-	}
-
+	authMiddleware := middleware.Authenticate(cfg.JWTSecret)
+	adminRoleMiddleware := middleware.Authorize("admin")
 	if err := router.RegisterClassRoutes(engine, classHandler, authMiddleware, adminRoleMiddleware); err != nil {
 		return fmt.Errorf("could not register class routes: %w", err)
+	}
+
+	if cfg.SwaggerEnabled {
+		router.EnableSwagger(engine)
 	}
 
 	server := &http.Server{

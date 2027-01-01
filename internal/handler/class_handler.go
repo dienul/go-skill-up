@@ -12,15 +12,16 @@ import (
 	"strings"
 
 	"go-skill-up/internal/dto"
+	"go-skill-up/internal/middleware"
 	"go-skill-up/internal/service"
 
 	"github.com/gin-gonic/gin"
 )
 
 const (
-	// Sesuaikan key & tipe dengan middleware FR-01 (Authentication & Authorization).
-	ContextKeyUserID = "user_id"
-	ContextKeyRole   = "role"
+	// Use the keys set by the authentication middleware.
+	ContextKeyUserID = middleware.UserIDKey
+	ContextKeyRole   = middleware.RoleKey
 
 	defaultPage         = 1
 	defaultLimit        = 20
@@ -54,7 +55,7 @@ func NewClassHandler(svc service.ClassService) *ClassHandler {
 // @Success      200    {object}  dto.APIResponse{data=[]dto.ClassResponse,meta=dto.PaginationMeta}
 // @Failure      422    {object}  dto.APIErrorResponse
 // @Failure      500    {object}  dto.APIErrorResponse
-// @Router       /classes [get]
+// @Router       /api/v1/classes [get]
 func (h *ClassHandler) ListPublicClasses(c *gin.Context) {
 	page, limit, details := parsePagination(c)
 	if len(details) > 0 {
@@ -80,7 +81,7 @@ func (h *ClassHandler) ListPublicClasses(c *gin.Context) {
 // @Failure      404       {object}  dto.APIErrorResponse
 // @Failure      422       {object}  dto.APIErrorResponse
 // @Failure      500       {object}  dto.APIErrorResponse
-// @Router       /classes/{class_id} [get]
+// @Router       /api/v1/classes/{class_id} [get]
 func (h *ClassHandler) GetPublicClassDetail(c *gin.Context) {
 	classID, ok := parsePositiveID(c.Param("class_id"))
 	if !ok {
@@ -114,7 +115,7 @@ func (h *ClassHandler) GetPublicClassDetail(c *gin.Context) {
 // @Failure      415      {object}  dto.APIErrorResponse
 // @Failure      422      {object}  dto.APIErrorResponse
 // @Failure      500      {object}  dto.APIErrorResponse
-// @Router       /admin/classes [post]
+// @Router       /api/v1/admin/classes [post]
 func (h *ClassHandler) CreateClass(c *gin.Context) {
 	adminID, ok := extractAdminID(c)
 	if !ok {
@@ -147,7 +148,7 @@ func (h *ClassHandler) CreateClass(c *gin.Context) {
 // @Failure      403    {object}  dto.APIErrorResponse
 // @Failure      422    {object}  dto.APIErrorResponse
 // @Failure      500    {object}  dto.APIErrorResponse
-// @Router       /admin/classes [get]
+// @Router       /api/v1/admin/classes [get]
 func (h *ClassHandler) ListAdminClasses(c *gin.Context) {
 	adminID, ok := extractAdminID(c)
 	if !ok {
@@ -181,7 +182,7 @@ func (h *ClassHandler) ListAdminClasses(c *gin.Context) {
 // @Failure      404       {object}  dto.APIErrorResponse
 // @Failure      422       {object}  dto.APIErrorResponse
 // @Failure      500       {object}  dto.APIErrorResponse
-// @Router       /admin/classes/{class_id} [get]
+// @Router       /api/v1/admin/classes/{class_id} [get]
 func (h *ClassHandler) GetAdminClassDetail(c *gin.Context) {
 	adminID, ok := extractAdminID(c)
 	if !ok {
@@ -223,7 +224,7 @@ func (h *ClassHandler) GetAdminClassDetail(c *gin.Context) {
 // @Failure      415       {object}  dto.APIErrorResponse
 // @Failure      422       {object}  dto.APIErrorResponse
 // @Failure      500       {object}  dto.APIErrorResponse
-// @Router       /admin/classes/{class_id} [patch]
+// @Router       /api/v1/admin/classes/{class_id} [patch]
 func (h *ClassHandler) UpdateClass(c *gin.Context) {
 	adminID, ok := extractAdminID(c)
 	if !ok {
@@ -267,7 +268,7 @@ func (h *ClassHandler) UpdateClass(c *gin.Context) {
 // @Failure      404       {object}  dto.APIErrorResponse
 // @Failure      422       {object}  dto.APIErrorResponse
 // @Failure      500       {object}  dto.APIErrorResponse
-// @Router       /admin/classes/{class_id}/participants [get]
+// @Router       /api/v1/admin/classes/{class_id}/participants [get]
 func (h *ClassHandler) ListClassParticipants(c *gin.Context) {
 	adminID, ok := extractAdminID(c)
 	if !ok {

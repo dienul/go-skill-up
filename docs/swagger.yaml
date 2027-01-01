@@ -1,4 +1,4 @@
-basePath: /api/v1
+basePath: /
 definitions:
   dto.APIErrorBody:
     properties:
@@ -61,6 +61,38 @@ definitions:
       message:
         type: string
     type: object
+  dto.HealthData:
+    properties:
+      status:
+        example: ok
+        type: string
+    type: object
+  dto.HealthResponse:
+    properties:
+      data:
+        $ref: '#/definitions/dto.HealthData'
+      success:
+        example: true
+        type: boolean
+    type: object
+  dto.LoginRequest:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
+  dto.LoginResponse:
+    properties:
+      access_token:
+        type: string
+      expires_in:
+        type: integer
+      role:
+        type: string
+      token_type:
+        type: string
+    type: object
   dto.PaginationMeta:
     properties:
       limit:
@@ -81,6 +113,26 @@ definitions:
       user_id:
         type: integer
     type: object
+  dto.RegisterRequest:
+    properties:
+      email:
+        type: string
+      name:
+        type: string
+      password:
+        type: string
+    type: object
+  dto.RegisterResponse:
+    properties:
+      email:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      role:
+        type: string
+    type: object
   dto.UpdateClassRequest:
     properties:
       category:
@@ -96,11 +148,11 @@ definitions:
     type: object
 info:
   contact: {}
-  description: REST API untuk platform kelas berbayar dan quiz SkillUp (Core MVP v3.0).
+  description: SkillUp Core MVP API.
   title: SkillUp API
-  version: "1.0"
+  version: "3.0"
 paths:
-  /admin/classes:
+  /api/v1/admin/classes:
     get:
       description: Mengembalikan seluruh kelas (active dan inactive) milik Admin yang
         login.
@@ -203,7 +255,7 @@ paths:
       summary: Buat kelas baru (Admin)
       tags:
       - Classes (Admin)
-  /admin/classes/{class_id}:
+  /api/v1/admin/classes/{class_id}:
     get:
       description: Mengembalikan detail kelas milik Admin (active atau inactive).
       parameters:
@@ -315,7 +367,7 @@ paths:
       summary: Ubah kelas milik Admin
       tags:
       - Classes (Admin)
-  /admin/classes/{class_id}/participants:
+  /api/v1/admin/classes/{class_id}/participants:
     get:
       description: Mengembalikan daftar peserta terdaftar pada kelas milik Admin tanpa
         data password.
@@ -374,7 +426,73 @@ paths:
       summary: Daftar peserta kelas milik Admin
       tags:
       - Classes (Admin)
-  /classes:
+  /api/v1/auth/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Credentials
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.LoginResponse'
+        "401":
+          description: INVALID_CREDENTIALS
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "422":
+          description: VALIDATION_ERROR
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+      summary: Log in
+      tags:
+      - Authentication
+  /api/v1/auth/register:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Student registration
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dto.RegisterResponse'
+        "409":
+          description: EMAIL_EXISTS
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "422":
+          description: VALIDATION_ERROR
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/dto.APIErrorResponse'
+      summary: Register a Student
+      tags:
+      - Authentication
+  /api/v1/classes:
     get:
       description: Mengembalikan daftar kelas berstatus active dengan pagination tanpa
         memerlukan login.
@@ -414,7 +532,7 @@ paths:
       summary: Daftar katalog kelas publik
       tags:
       - Classes (Public)
-  /classes/{class_id}:
+  /api/v1/classes/{class_id}:
     get:
       description: Mengembalikan detail satu kelas berstatus active tanpa peserta,
         transaksi, atau soal.
@@ -451,9 +569,21 @@ paths:
       summary: Detail kelas publik
       tags:
       - Classes (Public)
+  /health:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.HealthResponse'
+      summary: Check application liveness
+      tags:
+      - Health
 securityDefinitions:
   BearerAuth:
-    description: 'Masukkan token dengan format: Bearer <jwt>'
+    description: Enter Bearer followed by a JWT.
     in: header
     name: Authorization
     type: apiKey

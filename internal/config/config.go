@@ -15,6 +15,13 @@ type Config struct {
 	AppPort               int
 	DatabaseURL           string
 	DBAutoMigrate         bool
+	SwaggerEnabled        bool
+	AdminSeederEnabled    bool
+	AdminName             string
+	AdminEmail            string
+	AdminPassword         string
+	JWTSecret             string
+	JWTExpiration         time.Duration
 	DBPingTimeout         time.Duration
 	HTTPReadHeaderTimeout time.Duration
 	HTTPReadTimeout       time.Duration
@@ -51,6 +58,42 @@ func Load() (Config, error) {
 			return Config{}, errors.New("DB_AUTO_MIGRATE must be true or false")
 		}
 		cfg.DBAutoMigrate = enabled
+	}
+
+	if value, present := os.LookupEnv("SWAGGER_ENABLED"); present {
+		enabled, err := strconv.ParseBool(strings.TrimSpace(value))
+		if err != nil {
+			return Config{}, errors.New("SWAGGER_ENABLED must be true or false")
+		}
+		cfg.SwaggerEnabled = enabled
+	}
+
+	if value, present := os.LookupEnv("ADMIN_SEEDER_ENABLED"); present {
+		enabled, err := strconv.ParseBool(strings.TrimSpace(value))
+		if err != nil {
+			return Config{}, errors.New("ADMIN_SEEDER_ENABLED must be true or false")
+		}
+		cfg.AdminSeederEnabled = enabled
+	}
+	if cfg.AdminSeederEnabled {
+		cfg.AdminName = os.Getenv("ADMIN_NAME")
+		cfg.AdminEmail = os.Getenv("ADMIN_EMAIL")
+		cfg.AdminPassword = os.Getenv("ADMIN_PASSWORD")
+		if strings.TrimSpace(cfg.AdminName) == "" || strings.TrimSpace(cfg.AdminEmail) == "" || cfg.AdminPassword == "" {
+			return Config{}, errors.New("ADMIN_NAME, ADMIN_EMAIL, and ADMIN_PASSWORD are required when the Admin seeder is enabled")
+		}
+	}
+
+	cfg.JWTSecret = os.Getenv("JWT_SECRET")
+	{
+		if strings.TrimSpace(cfg.JWTSecret) == "" {
+			return Config{}, errors.New("JWT_SECRET is required")
+		}
+		expiration, err := time.ParseDuration(strings.TrimSpace(os.Getenv("JWT_EXPIRATION")))
+		if err != nil || expiration < time.Second {
+			return Config{}, errors.New("JWT_EXPIRATION must be a duration of at least 1s")
+		}
+		cfg.JWTExpiration = expiration
 	}
 
 	timeouts := []struct {
